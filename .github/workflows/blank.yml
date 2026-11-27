@@ -1,0 +1,46 @@
+name: Windows Virtual Environment
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  windows:
+    runs-on: windows-11-arm
+    timeout-minutes: 30
+
+    steps:
+      - name: Informacoes do sistema
+        shell: pwsh
+        run: |
+          Write-Host "Windows Virtual Environment"
+          Get-ComputerInfo |
+            Select-Object WindowsProductName,
+                          WindowsVersion,
+                          OsArchitecture
+
+          Get-CimInstance Win32_Processor |
+            Select-Object Name, NumberOfCores
+
+          Get-CimInstance Win32_ComputerSystem |
+            Select-Object TotalPhysicalMemory
+
+      - name: Conectar ao Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          audience: ${{ secrets.TS_AUDIENCE }}
+          tags: tag:ci
+
+      - name: Verificar conexao
+        shell: pwsh
+        run: |
+          tailscale status
+          tailscale ip -4
+
+      - name: Finalizar
+        run: |
+          echo "Ambiente de testes concluido"
